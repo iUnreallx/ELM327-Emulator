@@ -142,15 +142,12 @@ ELM327-Emulator/
 │   │   ├── CardsPage.qml               # All simulated vehicle parameters
 │   │   ├── LogsPage.qml                # Full RX/TX log view
 │   │   ├── DelayPage.qml               # Response delay and jitter controls
-│   │   ├── DtcPage.qml                 # Reserved for DTC simulation
+│   │   ├── DtcPage.qml                 # Stored codes and vehicle protocol
 │   │   └── SettingsPage.qml            # Reserved for application settings
 │   │
-│   └── assets/                         # Fonts, icons, images, and branding
-│       ├── fonts/
-│       ├── connectionPanel/
-│       ├── logsPanel/
-│       ├── parametersCard/
-│       └── sidebar/
+│   └── assets/                         # Fonts and icons
+│       ├── fonts/                      # Inter
+│       └── icons/                      # SVG icons used by Icon.qml
 │
 ├── src/
 │   ├── core/                           # ELM327 emulator core
