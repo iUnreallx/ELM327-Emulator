@@ -1,10 +1,11 @@
 #include "AtCommandHandler.h"
 
-QString AtCommandHandler::handle(const QString& request, ElmConfig& config) {
+QString AtCommandHandler::handle(const QString& request, ElmConfig& config, int vehicleProtocol) {
 
     /// полный сброс настреок адаптера
     /// к заводским
     if (request == "ATZ") {
+        config.currentProtocol = 0;
         config.echoEnabled = false;
         config.spacesEnabled = true;
         config.linefeedsEnabled = false;
@@ -59,12 +60,20 @@ QString AtCommandHandler::handle(const QString& request, ElmConfig& config) {
         return QString::number(config.voltage, 'f', 1) + "V";
     }
 
-    /// выбор версии протокола ( просто заглушка )
+    /// номер протокола: при автопоиске (ATSP0) адаптер "нашёл" протокол
+    /// машины и отвечает с буквой A, иначе возвращает выбранный вручную
+    if (request == "ATDPN") {
+        if (config.currentProtocol == 0)
+            return "A" + QString::number(vehicleProtocol);
+        return QString::number(config.currentProtocol, 16).toUpper();
+    }
+
     if (request.startsWith("ATSP")) {
-        if (request.length() > 4) {
-            int answer = request.mid(4).toInt();
-            config.currentProtocol = request.mid(4).toInt();
-        }
+        bool ok = false;
+        const int protocol = request.mid(4).toInt(&ok, 16);
+        if (!ok || request.size() != 5 || protocol > 0xC)
+            return "?";
+        config.currentProtocol = protocol;
         return "OK";
     }
 

@@ -97,6 +97,8 @@ qt_add_qml_module(Elm327-Emulator
 
         src/core/state/ElmConfig.h
         src/core/state/EcuState.h
+        src/core/state/StoredCodes.h
+        src/core/state/StoredCodes.cpp
 
         src/core/commands/AtCommandHandler.cpp
         src/core/commands/AtCommandHandler.h
@@ -115,17 +117,12 @@ qt_add_qml_module(Elm327-Emulator
 
     RESOURCES
         qml/components/qmldir
-        qml/assets/fonts/Ubuntu-Bold.ttf
-        qml/assets/fonts/Ubuntu-Regular.ttf
         qml/assets/fonts/Inter-Regular.ttf
         qml/assets/fonts/Inter-Medium.ttf
         qml/assets/fonts/Inter-SemiBold.ttf
         qml/assets/fonts/Inter-Bold.ttf
         qml/assets/fonts/Inter-ExtraBold.ttf
 
-        qml/assets/sidebar/logo.png
-
-        qml/assets/icons/activity.svg
         qml/assets/icons/alert.svg
         qml/assets/icons/arrowUp.svg
         qml/assets/icons/bolt.svg
@@ -141,9 +138,6 @@ qt_add_qml_module(Elm327-Emulator
         qml/assets/icons/flame.svg
         qml/assets/icons/gauge.svg
         qml/assets/icons/hourglass.svg
-        qml/assets/icons/info.svg
-        qml/assets/icons/json.svg
-        qml/assets/icons/list.svg
         qml/assets/icons/load.svg
         qml/assets/icons/minus.svg
         qml/assets/icons/moon.svg
@@ -166,11 +160,9 @@ qt_add_qml_module(Elm327-Emulator
         qml/assets/icons/sparkle.svg
         qml/assets/icons/stop.svg
         qml/assets/icons/sun.svg
-        qml/assets/icons/swap.svg
         qml/assets/icons/temp.svg
         qml/assets/icons/terminal.svg
         qml/assets/icons/throttle.svg
-        qml/assets/icons/timer.svg
         qml/assets/icons/trash.svg
         qml/assets/icons/usb.svg
         qml/assets/icons/wifi.svg
@@ -178,18 +170,6 @@ qt_add_qml_module(Elm327-Emulator
         qml/assets/icons/winMin.svg
         qml/assets/icons/winRestore.svg
         qml/assets/icons/x.svg
-
-        qml/assets/logsPanel/play.svg
-        qml/assets/logsPanel/pause.svg
-        qml/assets/logsPanel/clear.svg
-        qml/assets/logsPanel/export.svg
-
-        qml/assets/connectionPanel/info.svg
-
-        qml/assets/parametersCard/engine.svg
-        qml/assets/parametersCard/speed.svg
-        qml/assets/parametersCard/temp.svg
-        qml/assets/parametersCard/voltage.svg
 
         readme.md
         .gitignore

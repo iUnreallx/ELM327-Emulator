@@ -21,6 +21,39 @@ namespace
             .toUpper();
     }
 
+    QString storedCodesResponse(const QStringList& codes)
+    {
+        const QString systems = "PCBU";
+        QString response = "43" + byteToHex(codes.size());
+        for (const QString& code : codes)
+        {
+            const int system = systems.indexOf(code.at(0));
+            const int firstDigit = code.at(1).digitValue();
+            const int highNibble = (system << 2) | firstDigit;
+            response += QString::number(highNibble, 16).toUpper() + code.mid(2);
+        }
+        return response;
+    }
+
+    /// Протоколы 1–5 (J1850, ISO 9141, KWP): числа кодов нет, в каждой
+    /// строке "43" и ровно три кода, пустые места добиты нулями.
+    /// Возвращаем готовый текст с пробелами, Formatter его не трогает.
+    QString legacyStoredCodesResponse(const QStringList& codes)
+    {
+        const QString hex = storedCodesResponse(codes).mid(4);
+        QStringList lines;
+        int offset = 0;
+        do {
+            const QString chunk = hex.mid(offset, 12).leftJustified(12, '0');
+            QStringList bytes = {"43"};
+            for (int i = 0; i < chunk.size(); i += 2)
+                bytes.append(chunk.mid(i, 2));
+            lines.append(bytes.join(' '));
+            offset += 12;
+        } while (offset < hex.size());
+        return lines.join(QStringLiteral("\r"));
+    }
+
     QString supportedPidsResponse()
     {
         quint32 mask = 0;
@@ -52,9 +85,23 @@ namespace
 
 QString ObdCommandHandler::handle(
     const QString& request,
-    const EcuState& state
+    EcuState& state
     )
 {
+    if (request == "03")
+    {
+        const QStringList& codes = state.storedCodes.codes();
+        return state.storedCodes.protocol() <= 5
+            ? legacyStoredCodesResponse(codes)
+            : storedCodesResponse(codes);
+    }
+
+    if (request == "04")
+    {
+        state.storedCodes.clear();
+        return "44";
+    }
+
     if (!request.startsWith("01") || request.length() < 4)
         return "?";
 

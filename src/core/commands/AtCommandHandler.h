@@ -5,5 +5,5 @@
 
 class AtCommandHandler {
 public:
-    static QString handle(const QString& request, ElmConfig& config);
+    static QString handle(const QString& request, ElmConfig& config, int vehicleProtocol);
 };
