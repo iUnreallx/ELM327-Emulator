@@ -31,10 +31,11 @@ ApplicationWindow {
         { id: "params",     name: qsTr("Params"),   icon: "sliders" },
         { id: "at",         name: qsTr("AT"),       icon: "terminal" },
         { id: "logs",       name: qsTr("Logs"),     icon: "doc" },
-        { id: "delay",      name: qsTr("Delay"),    icon: "hourglass" }
+        { id: "delay",      name: qsTr("Delay"),    icon: "hourglass" },
+        { id: "dtc",        name: qsTr("DTC"),      icon: "alert" }
     ]
-    readonly property var pageTitles: [qsTr("Overview"), qsTr("Connection"), qsTr("Parameters"), qsTr("AT commands"), qsTr("Logs"), qsTr("Response delay")]
-    readonly property var pageItems: [pOverview, pConnection, pParams, pAt, pLogs, pDelay]
+    readonly property var pageTitles: [qsTr("Overview"), qsTr("Connection"), qsTr("Parameters"), qsTr("AT commands"), qsTr("Logs"), qsTr("Response delay"), qsTr("Stored codes")]
+    readonly property var pageItems: [pOverview, pConnection, pParams, pAt, pLogs, pDelay, pDtc]
     readonly property real scrollY: pageItems[currentPage].scrollY
     readonly property real headerP: Math.max(0, Math.min(1, (scrollY - 50) / 30))
 
@@ -133,7 +134,7 @@ ApplicationWindow {
         focus: true
         Keys.onPressed: function (e) {
             if (e.key === Qt.Key_Escape) { window.overlay = ""; dock.fabOpen = false; e.accepted = true }
-            else if (e.key >= Qt.Key_1 && e.key <= Qt.Key_6 && e.modifiers === Qt.NoModifier) {
+            else if (e.key >= Qt.Key_1 && e.key <= Qt.Key_7 && e.modifiers === Qt.NoModifier) {
                 window.goTo(e.key - Qt.Key_1)
                 e.accepted = true
             }
@@ -380,6 +381,7 @@ ApplicationWindow {
             AtPage { id: pAt; app: appState }
             LogsPage { id: pLogs; app: appState }
             DelayPage { id: pDelay; app: appState }
+            DtcPage { id: pDtc }
         }
     }
 

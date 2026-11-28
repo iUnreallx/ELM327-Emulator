@@ -1,4 +1,38 @@
 #include "Formatter.h"
+#include <QStringList>
+#include <QRegularExpression>
+
+namespace {
+QString formatCanPayload(const QString& hex, bool spaced, const QString& lineEnd)
+{
+    const int byteCount = hex.size() / 2;
+    const bool multiFrame = byteCount > 7;
+    QStringList lines;
+    if (multiFrame)
+        lines.append(QString("%1").arg(byteCount, 3, 16, QChar('0')).toUpper());
+
+    int offset = 0;
+    int frame = 0;
+    while (offset < byteCount) {
+        const int capacity = multiFrame && frame == 0 ? 6 : 7;
+        const int end = qMin(byteCount, offset + capacity);
+        QStringList bytes;
+        while (offset < end) {
+            bytes.append(hex.mid(offset * 2, 2));
+            ++offset;
+        }
+        QString line = bytes.join(spaced ? " " : "");
+        if (multiFrame) {
+            const QString prefix = QString::number(frame % 16, 16).toUpper() + ":";
+            line = prefix + (spaced ? " " : "") + line;
+        }
+        lines.append(line);
+        ++frame;
+    }
+    return lines.join(lineEnd);
+}
+}
+
 
 QByteArray Formatter::formatResponse(
     const QString &engineResponce,
@@ -20,49 +54,21 @@ QByteArray Formatter::formatResponse(
 
     /// если есть пробелы и запрос от нашей ситсемы не пуст
     /// идёт проверка на hex строку ( то есть ответ закодированной цифры )
-    /// и в зависимости от исхода получаем ответ
-    if (config.spacesEnabled && !engineResponce.isEmpty())
+    // OBD handlers return hex payloads. AT replies and status messages are text.
+    static const QRegularExpression bytePairs("^(?:[0-9A-F]{2})+$");
+    if (!request.startsWith("AT") && bytePairs.match(engineResponce).hasMatch())
     {
-        bool isHex = true;
-        for (const QChar &ch : engineResponce)
-        {
-            if (!ch.isDigit() && (ch < 'A' || ch > 'F') && ch != ' ')
-            {
-                isHex = false;
-                break;
-            }
-        }
-
-        if (isHex)
-        {
-            QString cleanHex = engineResponce;
-            cleanHex.replace(" ", "");
-
-            QString spacedResponse = "";
-            for (int i = 0; i < cleanHex.length(); i += 2)
-            {
-                spacedResponse += cleanHex.mid(i, 2);
-                if (i + 2 < cleanHex.length())
-                {
-                    spacedResponse += " ";
-                }
-            }
-
-            result += spacedResponse + lineEnd;
-        }
-        else
-        {
-            result += engineResponce + lineEnd;
-        }
+        result += formatCanPayload(engineResponce, config.spacesEnabled, lineEnd);
     }
     else
     {
-        QString withoutSpaces = engineResponce;
-        withoutSpaces.replace(" ", "");
-        result += withoutSpaces + lineEnd;
+        QString text = engineResponce;
+        if (!config.spacesEnabled)
+            text.remove(' ');
+        result += text;
     }
+    result += lineEnd;
 
-    /// конечный автомат для каждой задачи
     if (config.appendPrompt)
     {
         if (!result.endsWith("\r\n"))

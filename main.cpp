@@ -29,6 +29,7 @@ int main(int argc, char *argv[])
     core->setDelayManager(delayManager);
 
     engine.rootContext()->setContextProperty("delayManager", delayManager.get());
+    engine.rootContext()->setContextProperty("storedDtcs", &core->getEcuState().storedCodes);
     engine.rootContext()->setContextProperty("ecuModel", ecuModel.get());
     engine.rootContext()->setContextProperty("connManager", connectionManager.get());
     engine.rootContext()->setContextProperty("logManager", logManager.get());

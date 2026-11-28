@@ -5,5 +5,5 @@
 
 class ObdCommandHandler {
 public:
-    static QString handle(const QString& request, const EcuState& state);
+    static QString handle(const QString& request, EcuState& state);
 };

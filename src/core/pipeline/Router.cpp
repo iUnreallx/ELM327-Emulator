@@ -17,8 +17,9 @@ QByteArray Router::routeIncomingData(const QByteArray& rawData) {
     QString nakedResponse = "?";
 
     if (request.startsWith("AT")) {
-        nakedResponse = AtCommandHandler::handle(request, m_elmConfig);
-    } else if (request.startsWith("01")) {
+        nakedResponse = AtCommandHandler::handle(
+            request, m_elmConfig, m_ecuState.storedCodes.protocol());
+    } else if (request.startsWith("01") || request == "03" || request == "04") {
         nakedResponse = ObdCommandHandler::handle(request, m_ecuState);
     }
 
