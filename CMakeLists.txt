@@ -1,6 +1,6 @@
-cmake_minimum_required(VERSION 3.16)
+﻿cmake_minimum_required(VERSION 3.16)
 
-project(Elm327-Emulator VERSION 1.1.0 LANGUAGES CXX)
+project(Elm327-Emulator VERSION 1.2.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
