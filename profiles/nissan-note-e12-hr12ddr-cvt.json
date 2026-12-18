@@ -1,0 +1,67 @@
+{
+    "name": "Nissan Note E12 1.2 DIG-S (HR12DDR), CVT",
+    "notes": [
+        "Estimated profile: built from public specs, not from a log of a real car. Record your own car (profiles/README.md) to get the exact PID masks.",
+        "Same engine as the 5MT profile, plus the CVT module on 7E9. It reports speed only, answers mode 09 and keeps its own fault codes."
+    ],
+    "protocol": 6,
+    "elmVersion": "ELM327 v1.5",
+    "voltage": 14.2,
+    "vin": "SJNEMU0E12HR12CVT",
+    "calibrationId": "EMU-HR12DDR-CVT",
+    "dtcs": [],
+    "ecus": [
+        {
+            "name": "ECM-EngineControl",
+            "header": "7E8",
+            "pids": [
+                "01",
+                "load",
+                "coolant",
+                "stft",
+                "ltft",
+                "rpm",
+                "speed",
+                "timing",
+                "intakeTemp",
+                "maf",
+                "throttle",
+                "obdStandard",
+                "runTime",
+                "distanceMil",
+                "fuelLevel",
+                "distanceCleared",
+                "baro",
+                "voltage",
+                "ambientTemp",
+                "map"
+            ]
+        },
+        {
+            "name": "TCM-TransmissionCtrl",
+            "header": "7E9",
+            "pids": [
+                "01",
+                "speed"
+            ],
+            "mode09": true,
+            "dtcs": true
+        }
+    ],
+    "values": {
+        "rpm": 680,
+        "coolant": 88,
+        "intakeTemp": 30,
+        "map": 33,
+        "maf": 2.0,
+        "timing": 8,
+        "throttle": 12,
+        "load": 22,
+        "stft": 0.8,
+        "ltft": -1.6,
+        "fuelLevel": 55,
+        "ambientTemp": 5,
+        "baro": 100,
+        "voltage": 14.2
+    }
+}

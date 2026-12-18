@@ -13,6 +13,11 @@ public:
 
     virtual QString transportName() const = 0;
 
+    /// Номер сеанса: меняется, когда к серверу (TCP, BLE) подключается другой
+    /// клиент. Ядро по нему не отдаёт новому клиенту ответ, отложенный для
+    /// прошлого, и сбрасывает недописанную прошлым клиентом команду.
+    virtual quint64 session() const { return 0; }
+
     /// запись данных в транспортный уровень
     virtual void write(const QByteArray &data) = 0;
 

@@ -25,6 +25,14 @@ public:
     using LogCallback = std::function<void(bool isRx, const QByteArray& msg)>;
     void setLogCallback(LogCallback callback);
 
+    /// Обрыв связи: транспорт закрывается и через outageMs открывается снова
+    /// (сбой FaultSimulator или кнопка на странице Simulation).
+    void interruptConnection(int outageMs);
+    /// down = true: связь оборвана нарочно; false: восстановлена.
+    void setInterruptCallback(std::function<void(bool down)> callback);
+
+    FaultSimulator& faults() { return m_router.faults(); }
+
     EcuState& getEcuState() {
         return m_router.getEcuState();
     }
@@ -40,4 +48,10 @@ private:
     std::function<void()> m_onConnectionLost;
     std::function<void()> m_onConnectionGet;
     bool m_isSessionGet = false;
+    /// сеанс клиента, от которого пришли последние данные (ITransport::session)
+    quint64 m_lastSession = 0;
+    bool m_interrupted = false;
+    std::function<void(bool)> m_onInterrupt;
+
+    void send(const QByteArray& response, int delayMs);
 };

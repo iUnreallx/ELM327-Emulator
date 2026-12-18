@@ -1,0 +1,63 @@
+{
+    "name": "Hyundai Solaris / Kia Rio 1.6 (G4FC), 4AT",
+    "notes": [
+        "Estimated profile: built from public specs, not from a log of a real car. Record your own car (profiles/README.md) to get the exact PID masks.",
+        "Solaris RB / Rio QB 2010-2017, Gamma 1.6 MPI. CAN 11-bit 500 kbps, engine 7E8, automatic gearbox 7E9."
+    ],
+    "protocol": 6,
+    "elmVersion": "ELM327 v1.5",
+    "voltage": 14.0,
+    "vin": "Z94EMU0S0LAR10001",
+    "calibrationId": "EMU-G4FC-AT",
+    "dtcs": [],
+    "ecus": [
+        {
+            "name": "ECM-EngineControl",
+            "header": "7E8",
+            "pids": [
+                "01",
+                "load",
+                "coolant",
+                "stft",
+                "ltft",
+                "map",
+                "rpm",
+                "speed",
+                "timing",
+                "intakeTemp",
+                "throttle",
+                "obdStandard",
+                "runTime",
+                "distanceMil",
+                "distanceCleared",
+                "baro",
+                "voltage",
+                "ambientTemp"
+            ]
+        },
+        {
+            "name": "TCM-TransmissionCtrl",
+            "header": "7E9",
+            "pids": [
+                "01",
+                "speed"
+            ],
+            "mode09": true,
+            "dtcs": true
+        }
+    ],
+    "values": {
+        "rpm": 740,
+        "coolant": 90,
+        "intakeTemp": 27,
+        "map": 30,
+        "timing": 6,
+        "throttle": 14,
+        "load": 25,
+        "stft": 0,
+        "ltft": 2.3,
+        "ambientTemp": 5,
+        "baro": 100,
+        "voltage": 14.0
+    }
+}

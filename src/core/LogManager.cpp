@@ -41,9 +41,9 @@ void LogManager::setLogPaused(bool isPause) {
         m_isLogPaused = isPause;
         emit logPausedChanged();
         if (m_isLogPaused) {
-             emit successOccurred("Логирование поставлено на паузу!");
+             emit successOccurred(tr("Logging paused."));
         } else {
-             emit successOccurred("Логирование включено!");
+             emit successOccurred(tr("Logging resumed."));
         }
     }
 }
@@ -51,12 +51,12 @@ void LogManager::setLogPaused(bool isPause) {
 void LogManager::clearLogs() {
     m_logBuffer.clear();
     emit logsCleared();
-    emit successOccurred("Логи успешно очищены!");
+    emit successOccurred(tr("Logs cleared."));
 }
 
 bool LogManager::exportLogs(const QString& path) {
     if (m_logBuffer.isEmpty()) {
-        emit errorOccurred("Буфер логов пуст, экспортировать нечего.");
+        emit errorOccurred(tr("The log is empty, nothing to export."));
         return false;
     }
 
@@ -65,7 +65,7 @@ bool LogManager::exportLogs(const QString& path) {
 
     QFile file(localPath);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
-        emit errorOccurred("Не удалось создать или открыть файл для экспорта.");
+        emit errorOccurred(tr("Cannot create or open the export file."));
         return false;
     }
 
@@ -74,6 +74,6 @@ bool LogManager::exportLogs(const QString& path) {
         out << line << "\n";
     }
 
-    emit successOccurred("Логи успешно экспортированы!");
+    emit successOccurred(tr("Logs exported."));
     return true;
 }

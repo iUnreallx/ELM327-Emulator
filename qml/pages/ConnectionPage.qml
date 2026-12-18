@@ -83,7 +83,8 @@ PageBase {
                         model: [
                             { text: "Wi-Fi", icon: "wifi" },
                             { text: "Bluetooth", icon: "bt" },
-                            { text: "USB / COM", icon: "plug" }
+                            { text: "USB / COM", icon: "plug" },
+                            { text: "BLE", icon: "bt" }
                         ]
                         currentIndex: root.app.connMode
                         onPicked: function (i) {
@@ -92,7 +93,7 @@ PageBase {
                                 return
                             }
                             root.app.connMode = i
-                            if (i !== 0) root.app.refreshPorts()
+                            if (i === 1 || i === 2) root.app.refreshPorts()
                         }
                     }
 
@@ -105,7 +106,7 @@ PageBase {
                         FloatField {
                             Layout.fillWidth: true
                             Layout.preferredWidth: 2
-                            label: qsTr("IP address")
+                            label: qsTr("Listen on (0.0.0.0 = all networks)")
                             text: root.app.ip
                             locked: root.locked
                             onEdited: function (t) { root.app.ip = t }
@@ -121,9 +122,85 @@ PageBase {
                         }
                     }
 
+                    // Wi-Fi: куда подключаться клиенту и кто подключён
+                    Text {
+                        visible: root.app.connMode === 0
+                        Layout.fillWidth: true
+                        Layout.topMargin: 10
+                        wrapMode: Text.WordWrap
+                        color: Theme.label2
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 13
+                        text: {
+                            var ips = connManager.localAddresses()
+                            var where = ips.length > 0 ? ips.map(function (a) { return a + ":" + root.app.port }).join(", ")
+                                                       : "127.0.0.1:" + root.app.port
+                            var who = !root.app.connected ? qsTr("Server is stopped.")
+                                    : connManager.clientAddress !== "" ? qsTr("Client: %1").arg(connManager.clientAddress)
+                                    : qsTr("Waiting for a client…")
+                            return qsTr("In your app or on the ESP32 use %1 instead of 192.168.0.10:35000. %2")
+                                   .arg(where).arg(who)
+                        }
+                    }
+
+                    // BLE: имя в эфире и набор характеристик
+                    RowLayout {
+                        visible: root.app.connMode === 3
+                        Layout.fillWidth: true
+                        Layout.topMargin: 18
+                        spacing: 12
+                        FloatField {
+                            Layout.fillWidth: true
+                            label: qsTr("Device name")
+                            text: connManager.bleName
+                            locked: root.locked
+                            onEdited: function (t) { connManager.bleName = t }
+                        }
+                        Segmented {
+                            Layout.preferredWidth: 280
+                            model: ["FFF0 · FFF1/FFF2", "FFE0 · FFE1"]
+                            currentIndex: connManager.bleLayout
+                            onPicked: function (i) { if (!root.locked) connManager.bleLayout = i }
+                        }
+                    }
+                    Text {
+                        visible: root.app.connMode === 3
+                        Layout.fillWidth: true
+                        Layout.topMargin: 10
+                        wrapMode: Text.WordWrap
+                        color: Theme.label2
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 13
+                        text: qsTr("This Mac advertises as a BLE OBD adapter. FFF0: notify on FFF1, write to FFF2 (most clones, ELMduino over BLE). FFE0: one characteristic FFE1 for both. %1")
+                              .arg(!root.app.connected ? qsTr("Server is stopped.")
+                                   : connManager.clientAddress !== "" ? qsTr("Client connected.")
+                                   : qsTr("Waiting for a client…"))
+                    }
+
+                    // Bluetooth / USB: скорость порта
+                    RowLayout {
+                        visible: root.app.serialMode
+                        Layout.fillWidth: true
+                        Layout.topMargin: 14
+                        spacing: 12
+                        Text {
+                            text: qsTr("Baud rate")
+                            color: Theme.label2
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 13
+                        }
+                        Segmented {
+                            Layout.fillWidth: true
+                            readonly property var rates: [9600, 38400, 115200, 230400, 500000]
+                            model: rates.map(function (r) { return "" + r })
+                            currentIndex: rates.indexOf(connManager.baudRate)
+                            onPicked: function (i) { if (!root.locked) connManager.baudRate = rates[i] }
+                        }
+                    }
+
                     // Bluetooth / USB: COM-порт
                     RowLayout {
-                        visible: root.app.connMode !== 0
+                        visible: root.app.serialMode
                         Layout.fillWidth: true
                         Layout.topMargin: 18
                         spacing: 12

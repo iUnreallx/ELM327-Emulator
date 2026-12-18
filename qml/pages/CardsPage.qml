@@ -60,6 +60,11 @@ PageBase {
                         }
                     }
                 }
+                ValueModeBar {
+                    Layout.fillWidth: true
+                    Layout.topMargin: 18
+                    app: root.app
+                }
             }
 
             GridLayout {

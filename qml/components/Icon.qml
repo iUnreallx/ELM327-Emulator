@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Controls.impl // IconImage
 
 /// Иконка из qml/assets/icons/<name>.svg, окрашивается в `color`.
 Item {

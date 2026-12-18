@@ -1,4 +1,9 @@
 #include "DelayManager.h"
+#include <QtGlobal>
+
+namespace {
+constexpr int maxDelayMs = 60000;
+}
 
 DelayManager::DelayManager(QObject *parent)
     : QObject(parent),
@@ -13,6 +18,7 @@ int DelayManager::atDelay() const {
 }
 
 void DelayManager::setAtDelay(int delay) {
+    delay = qBound(0, delay, maxDelayMs);   // и из повреждённых настроек
     if (m_atDelay != delay) {
         m_atDelay = delay;
         emit atDelayChanged();
@@ -25,6 +31,7 @@ int DelayManager::obdDelay() const {
 }
 
 void DelayManager::setObdDelay(int delay) {
+    delay = qBound(0, delay, maxDelayMs);   // и из повреждённых настроек
     if (m_obdDelay != delay) {
         m_obdDelay = delay;
         emit obdDelayChanged();
@@ -36,6 +43,7 @@ int DelayManager::jitter() const {
 }
 
 void DelayManager::setJitter(int j) {
+    j = qBound(0, j, maxDelayMs);   // и из повреждённых настроек
     if (m_jitter != j) {
         m_jitter = j;
         emit jitterChanged();

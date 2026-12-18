@@ -1,0 +1,1 @@
+{"name": "ISO 9141 two modules", "protocol": 3, "vin": "EMU1234567890ABCD", "dtcs": ["P0133", "C1234", "B0001", "U0100"], "ecus": [{"name": "ECM", "address": "10", "pids": ["01", "rpm", "speed", "coolant"]}, {"name": "TCM", "address": "18", "pids": ["speed"]}], "values": {"rpm": 900}, "pendingDtcs": ["P0171", "P0174", "C0035", "B1000"]}

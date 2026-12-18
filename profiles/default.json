@@ -1,0 +1,16 @@
+{
+    "name": "Default",
+    "protocol": 6,
+    "elmVersion": "ELM327 v1.5",
+    "voltage": 13.7,
+    "vin": "1HGBH41JXMN109186",
+    "calibrationId": "EMU-CAL-0001",
+    "dtcs": ["P0133"],
+    "ecus": [
+        {
+            "name": "ECM-EngineControl",
+            "header": "7E8",
+            "pids": ["01", "load", "coolant", "rpm", "speed", "throttle", "voltage"]
+        }
+    ]
+}

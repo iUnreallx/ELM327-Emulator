@@ -1,0 +1,57 @@
+{
+    "name": "Nissan Note E12 1.2 DIG-S (HR12DDR), 5MT",
+    "notes": [
+        "Estimated profile: built from public specs, not from a log of a real car. Record your own car (profiles/README.md) to get the exact PID masks.",
+        "Note E12 2013-2020, HR12DDR: 1198 cc I3, direct injection, Eaton supercharger, 98 PS. CAN 11-bit 500 kbps on pins 6/14, engine module 7E8. MAP is reported because the supercharged engine measures boost."
+    ],
+    "protocol": 6,
+    "elmVersion": "ELM327 v1.5",
+    "voltage": 14.2,
+    "vin": "SJNEMU0E12HR12DDR",
+    "calibrationId": "EMU-HR12DDR-MT",
+    "dtcs": [],
+    "ecus": [
+        {
+            "name": "ECM-EngineControl",
+            "header": "7E8",
+            "pids": [
+                "01",
+                "load",
+                "coolant",
+                "stft",
+                "ltft",
+                "rpm",
+                "speed",
+                "timing",
+                "intakeTemp",
+                "maf",
+                "throttle",
+                "obdStandard",
+                "runTime",
+                "distanceMil",
+                "fuelLevel",
+                "distanceCleared",
+                "baro",
+                "voltage",
+                "ambientTemp",
+                "map"
+            ]
+        }
+    ],
+    "values": {
+        "rpm": 700,
+        "coolant": 88,
+        "intakeTemp": 30,
+        "map": 32,
+        "maf": 1.9,
+        "timing": 8,
+        "throttle": 12,
+        "load": 21,
+        "stft": 0.8,
+        "ltft": -1.6,
+        "fuelLevel": 55,
+        "ambientTemp": 5,
+        "baro": 100,
+        "voltage": 14.2
+    }
+}

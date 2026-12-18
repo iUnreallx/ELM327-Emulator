@@ -7,7 +7,7 @@ Item {
     signal fired()
     function fire() { fired() }
 
-    readonly property var palette: ["#ff375f", "#ff9f0a", "#ffd60a", "#30d158", "#0a84ff", "#bf5af2"]
+    readonly property var colors: ["#ff375f", "#ff9f0a", "#ffd60a", "#30d158", "#0a84ff", "#bf5af2"]
 
     enabled: false
 
@@ -25,7 +25,7 @@ Item {
             width: 8
             height: 12
             radius: 2
-            color: root.palette[index % root.palette.length]
+            color: root.colors[index % root.colors.length]
             visible: t > 0 && t < 1
             x: x0 + drift * t
             y: -20 + t * (root.height + 80)

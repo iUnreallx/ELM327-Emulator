@@ -7,9 +7,44 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Quick SerialPort)
+find_package(Qt6 REQUIRED COMPONENTS Quick SerialPort Network)
+# Bluetooth LE (режим «BLE» на странице Connection) — если модуль есть
+find_package(Qt6 COMPONENTS Bluetooth)
 
 qt_standard_project_setup(REQUIRES 6.5)
+
+# Ядро эмулятора без GUI: протокол ELM327, OBD, профили машин.
+# Отдельной библиотекой, чтобы его можно было тестировать (tests/).
+add_library(elmcore STATIC
+    src/core/state/ElmConfig.h
+    src/core/state/EcuState.h
+    src/core/state/StoredCodes.h
+    src/core/state/StoredCodes.cpp
+    src/core/state/VehicleProfile.h
+    src/core/state/VehicleProfile.cpp
+
+    src/core/obd/PidTable.h
+    src/core/obd/PidTable.cpp
+
+    src/core/commands/AtCommandHandler.cpp
+    src/core/commands/AtCommandHandler.h
+    src/core/commands/ObdCommandHandler.cpp
+    src/core/commands/ObdCommandHandler.h
+
+    src/core/pipeline/Preprocessor.cpp
+    src/core/pipeline/Preprocessor.h
+    src/core/pipeline/Router.cpp
+    src/core/pipeline/Router.h
+    src/core/pipeline/Formatter.cpp
+    src/core/pipeline/Formatter.h
+
+    src/core/sim/FaultSimulator.cpp
+    src/core/sim/FaultSimulator.h
+    src/core/sim/ValueSimulator.cpp
+    src/core/sim/ValueSimulator.h
+)
+target_include_directories(elmcore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(elmcore PUBLIC Qt6::Core)
 
 qt_add_executable(Elm327-Emulator
     main.cpp
@@ -24,6 +59,9 @@ set_source_files_properties(
 qt_add_qml_module(Elm327-Emulator
     URI Elm327-Emulator
     VERSION 1.0
+    # Keep the module dir away from the executable: by default it is
+    # <build>/<URI>, which clashes with the binary on macOS/Linux.
+    OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/qml/Elm327-Emulator
 
     QML_FILES
         qml/Main.qml
@@ -40,6 +78,7 @@ qt_add_qml_module(Elm327-Emulator
         qml/components/SlideConfirm.qml
         qml/components/ToastStack.qml
         qml/components/VerticalTile.qml
+        qml/components/ValueModeBar.qml
         qml/components/AppearancePopup.qml
         qml/components/Badge.qml
         qml/components/Caption.qml
@@ -75,6 +114,8 @@ qt_add_qml_module(Elm327-Emulator
         qml/pages/LogsPage.qml
         qml/pages/DelayPage.qml
         qml/pages/DtcPage.qml
+        qml/pages/VehiclePage.qml
+        qml/pages/SimulationPage.qml
         qml/pages/SettingsPage.qml
 
     SOURCES
@@ -95,25 +136,12 @@ qt_add_qml_module(Elm327-Emulator
 
         src/core/interfaces/ITransport.h
 
-        src/core/state/ElmConfig.h
-        src/core/state/EcuState.h
-        src/core/state/StoredCodes.h
-        src/core/state/StoredCodes.cpp
-
-        src/core/commands/AtCommandHandler.cpp
-        src/core/commands/AtCommandHandler.h
-        src/core/commands/ObdCommandHandler.cpp
-        src/core/commands/ObdCommandHandler.h
-
-        src/core/pipeline/Preprocessor.cpp
-        src/core/pipeline/Preprocessor.h
-        src/core/pipeline/Router.cpp
-        src/core/pipeline/Router.h
-        src/core/pipeline/Formatter.cpp
-        src/core/pipeline/Formatter.h
-
         src/io/SerialTransport.cpp
         src/io/SerialTransport.h
+        src/core/AppSettings.cpp
+        src/core/AppSettings.h
+        src/io/TcpTransport.cpp
+        src/io/TcpTransport.h
 
     RESOURCES
         qml/components/qmldir
@@ -157,6 +185,7 @@ qt_add_qml_module(Elm327-Emulator
         qml/assets/icons/sc-redline.svg
         qml/assets/icons/search.svg
         qml/assets/icons/sliders.svg
+        qml/assets/icons/gear.svg
         qml/assets/icons/sparkle.svg
         qml/assets/icons/stop.svg
         qml/assets/icons/sun.svg
@@ -177,8 +206,107 @@ qt_add_qml_module(Elm327-Emulator
 
 set_target_properties(Elm327-Emulator PROPERTIES
     WIN32_EXECUTABLE TRUE
+    # macOS: бандл .app — без Info.plist с описанием доступа система
+    # не даёт приложению Bluetooth
+    MACOSX_BUNDLE TRUE
+    MACOSX_BUNDLE_INFO_PLIST ${CMAKE_CURRENT_SOURCE_DIR}/cmake/Info.plist.in
+    MACOSX_BUNDLE_GUI_IDENTIFIER com.github.iunreallx.elm327-emulator
+    MACOSX_BUNDLE_BUNDLE_NAME "ELM327 Emulator"
+    MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION}
+    MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}
 )
 
+if(Qt6Bluetooth_FOUND)
+    target_sources(Elm327-Emulator PRIVATE src/io/BleTransport.cpp src/io/BleTransport.h)
+    target_compile_definitions(Elm327-Emulator PRIVATE ELM_HAVE_BLE)
+    target_link_libraries(Elm327-Emulator PRIVATE Qt6::Bluetooth)
+endif()
+
+target_compile_definitions(Elm327-Emulator PRIVATE ELM_APP_VERSION="${PROJECT_VERSION}"
+                                                   ELM_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+
+# Самопроверка всего приложения (--self-test): интерфейс, TCP, порт, сбои
+find_package(Qt6 REQUIRED COMPONENTS Test)
+target_sources(Elm327-Emulator PRIVATE src/app/SelfTest.cpp src/app/SelfTest.h)
+target_link_libraries(Elm327-Emulator PRIVATE Qt6::Test)
+
+# Переводы интерфейса: i18n/*.ts -> .qm в ресурсах (:/i18n/...).
+# Обновить строки после правок QML/C++: cmake --build build --target update_translations
+find_package(Qt6 COMPONENTS LinguistTools)
+if(Qt6LinguistTools_FOUND)
+    qt_add_translations(TARGETS Elm327-Emulator
+        TS_FILES i18n/elm327-emulator_ru.ts
+        RESOURCE_PREFIX /i18n
+        LUPDATE_OPTIONS -no-obsolete -locations none)
+else()
+    message(WARNING "Qt LinguistTools not found: the app builds in English only")
+endif()
+
 target_link_libraries(Elm327-Emulator
-    PRIVATE Qt6::Quick Qt6::SerialPort
+    PRIVATE elmcore Qt6::Quick Qt6::SerialPort Qt6::Network
 )
+
+# Тесты ядра: cmake --build build && ctest --test-dir build
+option(ELM_BUILD_TESTS "Build core unit tests" ON)
+if(ELM_BUILD_TESTS)
+    find_package(Qt6 COMPONENTS Test)
+    if(Qt6Test_FOUND)
+        enable_testing()
+        add_executable(tst_elmcore tests/tst_elmcore.cpp)
+        target_link_libraries(tst_elmcore PRIVATE elmcore Qt6::Test)
+        target_compile_definitions(tst_elmcore PRIVATE
+            ELM_PROFILES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/profiles")
+        add_test(NAME elmcore COMMAND tst_elmcore)
+
+        # ядро за TCP-сервером (Wi-Fi): обмен, один клиент, обрыв связи
+        add_executable(tst_transport
+            tests/tst_transport.cpp
+            src/core/ElmCore.cpp
+            src/core/ElmCore.h
+            src/core/DelayManager.cpp
+            src/core/DelayManager.h
+            src/io/TcpTransport.cpp
+            src/io/TcpTransport.h
+        )
+        target_link_libraries(tst_transport PRIVATE elmcore Qt6::Network Qt6::Test)
+        add_test(NAME transport COMMAND tst_transport)
+
+        # что сохраняется между запусками (QSettings во временной папке)
+        add_executable(tst_settings
+            tests/tst_settings.cpp
+            src/core/AppSettings.cpp
+            src/core/AppSettings.h
+            src/core/ConnectionManager.cpp
+            src/core/ConnectionManager.h
+            src/core/ElmCore.cpp
+            src/core/ElmCore.h
+            src/core/DelayManager.cpp
+            src/core/DelayManager.h
+            src/io/SerialTransport.cpp
+            src/io/SerialTransport.h
+            src/io/TcpTransport.cpp
+            src/io/TcpTransport.h
+        )
+        target_link_libraries(tst_settings PRIVATE elmcore Qt6::SerialPort Qt6::Network Qt6::Test)
+        if(Qt6Bluetooth_FOUND)
+            target_sources(tst_settings PRIVATE src/io/BleTransport.cpp src/io/BleTransport.h)
+            target_compile_definitions(tst_settings PRIVATE ELM_HAVE_BLE)
+            target_link_libraries(tst_settings PRIVATE Qt6::Bluetooth)
+        endif()
+        add_test(NAME settings COMMAND tst_settings)
+        # всё приложение без окна: страницы, Wi-Fi, порт, сбои, выход без ошибок QML
+        add_test(NAME selftest COMMAND Elm327-Emulator --self-test)
+        add_test(NAME selftest-ru COMMAND Elm327-Emulator --self-test ru)
+        set_tests_properties(selftest selftest-ru PROPERTIES
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software"
+            TIMEOUT 180)
+    endif()
+
+    # tools/log2profile.py (лог терминала -> профиль машины)
+    find_package(Python3 COMPONENTS Interpreter)
+    if(Python3_Interpreter_FOUND)
+        enable_testing()
+        add_test(NAME log2profile
+            COMMAND ${Python3_EXECUTABLE} -B ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_log2profile.py)
+    endif()
+endif()

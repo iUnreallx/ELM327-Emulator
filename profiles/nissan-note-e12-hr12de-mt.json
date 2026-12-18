@@ -1,0 +1,53 @@
+{
+    "name": "Nissan Note E12 1.2 (HR12DE), 5MT",
+    "notes": [
+        "Estimated profile: built from public specs, not from a log of a real car. Record your own car (profiles/README.md) to get the exact PID masks.",
+        "Naturally aspirated 1.2 I3 (80 PS) of the same Note E12. No MAP sensor: load is measured by the MAF."
+    ],
+    "protocol": 6,
+    "elmVersion": "ELM327 v1.5",
+    "voltage": 14.1,
+    "vin": "SJNEMU0E12HR12DE0",
+    "calibrationId": "EMU-HR12DE-MT",
+    "dtcs": [],
+    "ecus": [
+        {
+            "name": "ECM-EngineControl",
+            "header": "7E8",
+            "pids": [
+                "01",
+                "load",
+                "coolant",
+                "stft",
+                "ltft",
+                "rpm",
+                "speed",
+                "timing",
+                "intakeTemp",
+                "maf",
+                "throttle",
+                "obdStandard",
+                "runTime",
+                "distanceMil",
+                "fuelLevel",
+                "distanceCleared",
+                "baro",
+                "voltage",
+                "ambientTemp"
+            ]
+        }
+    ],
+    "values": {
+        "rpm": 700,
+        "coolant": 88,
+        "intakeTemp": 28,
+        "maf": 1.8,
+        "timing": 10,
+        "throttle": 11,
+        "load": 23,
+        "fuelLevel": 55,
+        "ambientTemp": 5,
+        "baro": 100,
+        "voltage": 14.1
+    }
+}

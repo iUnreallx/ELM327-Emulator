@@ -15,10 +15,14 @@ Rectangle {
     color: active ? Theme.accent : Theme.surface
     border.width: active ? 0 : 1
     border.color: Theme.hairline
-    y: mouse.containsMouse && !mouse.pressed ? -2 : 0
+    // Подъём через transform: y задаёт Flow, своё y увело бы чип
+    // в первую строку при переносе.
+    transform: Translate {
+        y: mouse.containsMouse && !mouse.pressed ? -2 : 0
+        Behavior on y { NumberAnimation { duration: 350; easing.type: Easing.OutBack; easing.overshoot: 1.6 } }
+    }
     scale: mouse.pressed ? 0.94 : 1
     Behavior on color { ColorAnimation { duration: 250 } }
-    Behavior on y { NumberAnimation { duration: 350; easing.type: Easing.OutBack; easing.overshoot: 1.6 } }
     Behavior on scale { NumberAnimation { duration: 350; easing.type: Easing.OutBack; easing.overshoot: 1.56 } }
 
     Row {

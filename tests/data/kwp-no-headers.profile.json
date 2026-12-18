@@ -1,0 +1,1 @@
+{"name":"KWP","protocol":5,"vin":"EMU1234567890ABCD","dtcs":["P0420"],"ecus":[{"pids":["01","rpm","fuelLevel"]}]}

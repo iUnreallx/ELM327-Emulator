@@ -1,0 +1,1 @@
+{"name": "CAN29", "protocol": 7, "vin": "EMU1234567890ABCD", "calibrationId": "CAL-29-01", "dtcs": ["P0300", "P0301"], "ecus": [{"name": "ECM", "pids": ["01", "rpm", "speed", "maf"]}, {"name": "TCM", "address": "18", "pids": ["speed"], "mode09": true}], "pendingDtcs": ["P0420"]}

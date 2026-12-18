@@ -1,0 +1,20 @@
+{
+    "name": "Example: built from a car log",
+    "protocol": 6,
+    "elmVersion": "ELM327 v1.5",
+    "voltage": 14.1,
+    "vin": "1HGBH41JXMN109186",
+    "dtcs": ["P0171"],
+    "ecus": [
+        {
+            "name": "ECM-EngineControl",
+            "header": "7E8",
+            "masks": {"00": "BE3FA813", "20": "90058001", "40": "40800000"}
+        },
+        {
+            "name": "TCM-TransmissionCtrl",
+            "header": "7E9",
+            "masks": {"00": "98180001", "20": "00000000"}
+        }
+    ]
+}

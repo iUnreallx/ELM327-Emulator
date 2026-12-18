@@ -1,0 +1,44 @@
+{
+    "name": "Lada Granta 1.6 8V (VAZ-11186), K-line",
+    "notes": [
+        "Estimated profile: built from public specs, not from a log of a real car. Record your own car (profiles/README.md) to get the exact PID masks.",
+        "Granta 2011-2018 with January 7.2 / Bosch M7.9.7 engine unit: ISO 14230-4 KWP2000 fast init on pin 7 (protocol 5), not CAN. Useful to test a client with an older protocol: one PID per request, no multi-PID."
+    ],
+    "protocol": 5,
+    "elmVersion": "ELM327 v1.5",
+    "voltage": 13.9,
+    "vin": "XTAEMU0GRANTA0001",
+    "calibrationId": "EMU-11186-J72",
+    "dtcs": [],
+    "ecus": [
+        {
+            "name": "ECM-EngineControl",
+            "address": "10",
+            "pids": [
+                "01",
+                "load",
+                "coolant",
+                "stft",
+                "ltft",
+                "rpm",
+                "speed",
+                "timing",
+                "intakeTemp",
+                "maf",
+                "throttle",
+                "obdStandard"
+            ]
+        }
+    ],
+    "values": {
+        "rpm": 850,
+        "coolant": 93,
+        "intakeTemp": 32,
+        "maf": 2.6,
+        "timing": 14,
+        "throttle": 2,
+        "load": 26,
+        "stft": 0.8,
+        "ltft": 3.1
+    }
+}
