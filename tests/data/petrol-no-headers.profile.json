@@ -1,0 +1,40 @@
+{
+    "name": "Example: petrol, CAN 11/500, ECM + TCM",
+    "protocol": 6,
+    "elmVersion": "ELM327 v1.5",
+    "voltage": 14.1,
+    "vin": "EMU1234567890ABCD",
+    "calibrationId": "EXAMPLE-ECM-01",
+    "dtcs": ["P0171", "P0420"],
+    "ecus": [
+        {
+            "name": "ECM-EngineControl",
+            "header": "7E8",
+            "pids": [
+                "01", "load", "coolant", "stft", "ltft", "map", "rpm", "speed",
+                "timing", "intakeTemp", "maf", "throttle", "obdStandard", "runTime",
+                "fuelLevel", "distanceCleared", "baro", "voltage", "ambientTemp",
+                "fuelType", "oilTemp", "fuelRate"
+            ]
+        },
+        {
+            "name": "TCM-TransmissionCtrl",
+            "header": "7E9",
+            "pids": ["01", "speed"],
+            "mode09": true,
+            "dtcs": false
+        }
+    ],
+    "values": {
+        "rpm": 820,
+        "coolant": 88,
+        "intakeTemp": 24,
+        "map": 33,
+        "maf": 2.6,
+        "stft": 1.6,
+        "ltft": -3.1,
+        "fuelLevel": 47,
+        "oilTemp": 92,
+        "ambientTemp": 7
+    }
+}

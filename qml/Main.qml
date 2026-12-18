@@ -32,10 +32,13 @@ ApplicationWindow {
         { id: "at",         name: qsTr("AT"),       icon: "terminal" },
         { id: "logs",       name: qsTr("Logs"),     icon: "doc" },
         { id: "delay",      name: qsTr("Delay"),    icon: "hourglass" },
-        { id: "dtc",        name: qsTr("DTC"),      icon: "alert" }
+        { id: "dtc",        name: qsTr("DTC"),      icon: "alert" },
+        { id: "vehicle",    name: qsTr("Vehicle"),  icon: "car" },
+        { id: "simulation", name: qsTr("Faults"),   icon: "bolt" },
+        { id: "settings",   name: qsTr("Settings"), icon: "gear" }
     ]
-    readonly property var pageTitles: [qsTr("Overview"), qsTr("Connection"), qsTr("Parameters"), qsTr("AT commands"), qsTr("Logs"), qsTr("Response delay"), qsTr("Stored codes")]
-    readonly property var pageItems: [pOverview, pConnection, pParams, pAt, pLogs, pDelay, pDtc]
+    readonly property var pageTitles: [qsTr("Overview"), qsTr("Connection"), qsTr("Parameters"), qsTr("AT commands"), qsTr("Logs"), qsTr("Response delay"), qsTr("Stored codes"), qsTr("Vehicle"), qsTr("Simulation"), qsTr("Settings")]
+    readonly property var pageItems: [pOverview, pConnection, pParams, pAt, pLogs, pDelay, pDtc, pVehicle, pSim, pSettings]
     readonly property real scrollY: pageItems[currentPage].scrollY
     readonly property real headerP: Math.max(0, Math.min(1, (scrollY - 50) / 30))
 
@@ -58,9 +61,7 @@ ApplicationWindow {
     }
 
     function toggleSim(c) {
-        appState.simulate = c
-        island.show(c ? qsTr("Simulating a drive") : qsTr("Simulation off"),
-                    c ? qsTr("Values drift around the scenario") : qsTr("Values hold still"), c ? "green" : "gray", "car")
+        appState.setValueMode(c ? 2 : 0)
     }
 
     // Inter — шрифт дизайна (SIL OFL), вшит в ресурсы
@@ -70,7 +71,7 @@ ApplicationWindow {
     FontLoader { source: "assets/fonts/Inter-Bold.ttf" }
     FontLoader { source: "assets/fonts/Inter-ExtraBold.ttf" }
 
-    AppState { id: appState }
+    AppState { id: appState; objectName: "appState" }
 
     Settings {
         id: prefs
@@ -82,6 +83,14 @@ ApplicationWindow {
         Theme.dark = prefs.dark
         Theme.accentKey = prefs.accent
         Qt.callLater(function () { toasts.show(qsTr("Welcome"), qsTr("Press Ctrl F for the command palette."), "acc", "sparkle", null) })
+        if (appSettings.autoStart)
+            autoStartTimer.start()
+    }
+    // автозапуск сервера: после того как AppState прочитал настройки подключения
+    Timer {
+        id: autoStartTimer
+        interval: 400
+        onTriggered: if (!appState.connected) appState.toggleConnection()
     }
     Connections {
         target: Theme
@@ -382,6 +391,13 @@ ApplicationWindow {
             LogsPage { id: pLogs; app: appState }
             DelayPage { id: pDelay; app: appState }
             DtcPage { id: pDtc }
+            VehiclePage { id: pVehicle; app: appState }
+            SimulationPage { id: pSim; app: appState }
+            SettingsPage {
+                id: pSettings
+                app: appState
+                onResetAppearance: { Theme.dark = true; Theme.accentKey = "#ff9f0a" }
+            }
         }
     }
 

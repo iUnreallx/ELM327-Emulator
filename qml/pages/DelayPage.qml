@@ -73,10 +73,14 @@ PageBase {
                         color: active ? Theme.accent : Theme.surface
                         border.width: active ? 0 : 1
                         border.color: Theme.hairline
-                        y: pm.containsMouse && !pm.pressed ? -2 : 0
+                        // Подъём через transform: y задаёт Flow, своё y увело бы чип
+                        // в первую строку при переносе.
+                        transform: Translate {
+                            y: pm.containsMouse && !pm.pressed ? -2 : 0
+                            Behavior on y { NumberAnimation { duration: 350; easing.type: Easing.OutBack; easing.overshoot: 1.6 } }
+                        }
                         scale: pm.pressed ? 0.95 : 1
                         Behavior on color { ColorAnimation { duration: 250 } }
-                        Behavior on y { NumberAnimation { duration: 350; easing.type: Easing.OutBack; easing.overshoot: 1.6 } }
                         Behavior on scale { NumberAnimation { duration: 350; easing.type: Easing.OutBack; easing.overshoot: 1.56 } }
 
                         Row {

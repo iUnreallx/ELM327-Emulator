@@ -37,3 +37,4 @@ ScenarioChip 1.0 ScenarioChip.qml
 SlideConfirm 1.0 SlideConfirm.qml
 ToastStack 1.0 ToastStack.qml
 VerticalTile 1.0 VerticalTile.qml
+ValueModeBar 1.0 ValueModeBar.qml

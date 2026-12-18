@@ -7,14 +7,17 @@ PageBase {
     id: root
     scrollY: flick.contentY
     property string feedback: ""
+    // false: сохранённые коды (03), true: ожидающие (07)
+    property bool pendingMode: false
+    readonly property var codeList: pendingMode ? storedDtcs.pending : storedDtcs.codes
 
     function addCode() {
-        if (storedDtcs.add(entry.text)) {
+        if (pendingMode ? storedDtcs.addPending(entry.text) : storedDtcs.add(entry.text)) {
             entry.text = ""
             feedback = ""
-        } else if (storedDtcs.codes.indexOf(entry.text.trim().toUpperCase()) >= 0) {
-            feedback = qsTr("This code is already stored.")
-        } else if (storedDtcs.codes.length >= 255) {
+        } else if (codeList.indexOf(entry.text.trim().toUpperCase()) >= 0) {
+            feedback = qsTr("This code is already in the list.")
+        } else if (codeList.length >= 255) {
             feedback = qsTr("The ECU already stores 255 codes.")
         } else {
             feedback = qsTr("Use P, C, B or U, then 0–3 and three hexadecimal digits.")
@@ -86,6 +89,29 @@ PageBase {
                 }
             }
 
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 8
+                Segmented {
+                    Layout.fillWidth: true
+                    block: true
+                    model: [qsTr("Stored · 03 (%1)").arg(storedDtcs.codes.length),
+                            qsTr("Pending · 07 (%1)").arg(storedDtcs.pending.length)]
+                    currentIndex: root.pendingMode ? 1 : 0
+                    onPicked: function (i) { root.pendingMode = i === 1; root.feedback = "" }
+                }
+                Text {
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    color: Theme.label2
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 13
+                    text: root.pendingMode
+                          ? qsTr("Pending codes were seen once but not confirmed yet. They do not turn the MIL on. 04 clears both lists.")
+                          : qsTr("Stored codes turn the MIL on (0101) and are cleared by 04.")
+                }
+            }
+
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 12
@@ -105,7 +131,7 @@ PageBase {
                     text: qsTr("Random code")
                     iconName: "sparkle"
                     kind: "tinted"
-                    onClicked: root.feedback = storedDtcs.addRandom()
+                    onClicked: root.feedback = storedDtcs.addRandom(root.pendingMode)
                                ? "" : qsTr("The ECU already stores 255 codes.")
                 }
             }
@@ -119,13 +145,13 @@ PageBase {
             }
 
             Text {
-                visible: storedDtcs.codes.length === 0
-                text: qsTr("No stored codes")
+                visible: root.codeList.length === 0
+                text: root.pendingMode ? qsTr("No pending codes") : qsTr("No stored codes")
                 color: Theme.label2
             }
 
             Repeater {
-                model: storedDtcs.codes
+                model: root.codeList
                 delegate: Rectangle {
                     required property string modelData
                     Layout.fillWidth: true
@@ -147,7 +173,8 @@ PageBase {
                             text: qsTr("Remove")
                             kind: "danger"
                             size: "sm"
-                            onClicked: storedDtcs.remove(modelData)
+                            onClicked: root.pendingMode ? storedDtcs.removePending(modelData)
+                                                        : storedDtcs.remove(modelData)
                         }
                     }
                 }

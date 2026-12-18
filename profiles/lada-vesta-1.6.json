@@ -1,0 +1,49 @@
+{
+    "name": "Lada Vesta 1.6 16V (VAZ-21129)",
+    "notes": [
+        "Estimated profile: built from public specs, not from a log of a real car. Record your own car (profiles/README.md) to get the exact PID masks.",
+        "Vesta 2015+, Itelma M86 engine control unit. CAN 11-bit 500 kbps, one module on 7E8."
+    ],
+    "protocol": 6,
+    "elmVersion": "ELM327 v1.5",
+    "voltage": 14.1,
+    "vin": "XTAEMU0VESTA00001",
+    "calibrationId": "EMU-21129-M86",
+    "dtcs": [],
+    "ecus": [
+        {
+            "name": "ECM-EngineControl",
+            "header": "7E8",
+            "pids": [
+                "01",
+                "load",
+                "coolant",
+                "stft",
+                "ltft",
+                "rpm",
+                "speed",
+                "timing",
+                "intakeTemp",
+                "maf",
+                "throttle",
+                "obdStandard",
+                "runTime",
+                "distanceMil",
+                "distanceCleared",
+                "voltage"
+            ]
+        }
+    ],
+    "values": {
+        "rpm": 840,
+        "coolant": 92,
+        "intakeTemp": 30,
+        "maf": 2.4,
+        "timing": 12,
+        "throttle": 2,
+        "load": 24,
+        "stft": 1.6,
+        "ltft": 0.8,
+        "voltage": 14.1
+    }
+}

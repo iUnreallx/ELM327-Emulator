@@ -36,25 +36,45 @@ The project is useful for:
 ## Key Features
 
 - **ELM327 and OBD2 Command Simulation**  
-  Handles common AT commands, Mode 01 requests, and supported PID discovery through `0100`.
+  Handles common AT commands (`ATZ`, `ATE`, `ATH`, `ATS`, `ATSP`, `ATDP`, `ATRV`…), Mode 01 with up to six PIDs per request, supported PID masks (`0100`, `0120`…), stored codes (`03`, `07`, `0A`), clearing codes (`04`) and vehicle information (`0902` VIN, `0904` calibration ID, `090A` module name).
+
+- **Real Adapter Behaviour**  
+  `SEARCHING...` on the first request, headers on/off, spaces on/off, multi-frame ISO-TP replies, several control modules answering one request, and both CAN (11/29-bit) and legacy protocols (J1850, ISO 9141, KWP) with their headers and checksums.
+
+- **Vehicle Profiles**  
+  A JSON profile makes the emulator answer like a specific car: protocol, control modules, supported PIDs, VIN, fault codes and start values. A script builds a profile from a terminal log recorded in your car.
 
 - **Live Vehicle Data Emulation**  
-  Simulates engine RPM, vehicle speed, coolant temperature, battery voltage, engine load, and throttle position.
+  Simulates engine RPM, vehicle speed, coolant temperature, battery voltage, engine load, throttle position and every other PID with a formula, editable while the emulator runs. Three value modes: **Manual**, **Random** (each value wanders inside its range) and **Drive** (speed drives RPM, load, throttle, MAF and fuel use). Per-PID minimum and maximum, and smooth transitions between scenarios.
+
+- **Fault Simulation**  
+  The **Faults** page breaks the adapter on purpose: no response, `UNABLE TO CONNECT`, `NO DATA`, bus errors (`CAN ERROR`, `BUFFER FULL`, `BUS BUSY`…), incomplete and malformed replies, late replies and connection drops, each with its own probability.
 
 - **Configurable Response Timing**  
   Allows separate delays for AT commands and OBD2 requests, including optional random jitter.
 
-- **Serial Port Communication**  
-  Works through COM and virtual serial ports. ( Wifi && USB connection soon )
+- **Serial, Wi-Fi and Bluetooth LE**  
+  Serial / virtual COM ports with a selectable baud rate; a TCP server like a Wi-Fi ELM327 (`192.168.0.10:35000`-style); and a Bluetooth LE peripheral with the usual clone layouts (`FFF0` → notify `FFF1`, write `FFF2`, or `FFE0` / `FFE1`).
 
 - **Live Request and Response Logs**  
   Displays RX and TX traffic with pause, clear, auto-scroll, and export controls.
 
 - **Qt/QML Desktop Interface**  
-  Provides dedicated pages for connection management, vehicle parameter control, logs, and delay configuration.
+  Pages for connection, parameters, vehicle profile, stored and pending codes, faults, delays, logs and settings. English and Russian; delays, faults, value modes, ranges and connection settings are kept between launches.
 
 - **Modular Architecture**  
   Separates transport, command handling, request routing, formatting, ECU state, and UI logic for easier future expansion.
+
+## Documentation
+
+| Guide | What is inside |
+|---|---|
+| [User guide](docs/user-guide.md) | Every page, the command palette, what is saved |
+| [Connections](docs/connections.md) | Serial / virtual COM, Wi-Fi, Bluetooth LE, an ESP32 example |
+| [Simulation](docs/simulation.md) | Value modes, ranges, scenarios, delays, fault simulation |
+| [Protocol reference](docs/protocol.md) | AT commands, OBD-II modes and PIDs, error replies |
+| [Vehicle profiles](profiles/README.md) | Bundled car profiles (Nissan Note E12, Solaris, Vesta, Granta), profile format, recording one from your car |
+| [Development](docs/development.md) | Architecture, tests, self-test, translations, extending |
 
 ## UI
 ![Overview](screenshots/overview.png)
@@ -90,9 +110,10 @@ It gives developers a simple virtual environment where they can test how their a
 
 To build the project, you need:
 
-- Qt 6.5 or newer;
+- Qt 6.5 or newer (Quick, SerialPort, Network; optional: Bluetooth for BLE, LinguistTools for the Russian translation, Test for the unit tests);
 - CMake 3.16 or newer;
 - a C++ compiler;
+- Python 3 (optional) for `tools/log2profile.py` and its tests.
 
 ### 1. Clone the repository
 
@@ -116,10 +137,30 @@ cmake --build build
 ### 4. Run the application
 
 ```sh
-./build/appElm327-Emulator
+open build/Elm327-Emulator.app   # macOS (an app bundle: needed for Bluetooth access)
+./build/Elm327-Emulator          # Linux
+build\Elm327-Emulator.exe        # Windows
 ```
 
-## Repository Structure
+On macOS the first BLE start asks for Bluetooth access; if it was refused,
+allow it in System Settings → Privacy & Security → Bluetooth.
+
+**Wi-Fi mode.** Listen on `0.0.0.0` (all networks) and point your app or ESP32
+at this computer's IP and port, shown on the Connection page, instead of
+`192.168.0.10:35000`. One client at a time, like a real adapter.
+
+**BLE mode.** The computer advertises under the device name you set
+(`OBDII` by default). Pick the characteristic layout your client expects.
+
+On macOS and Linux the serial port is a device path, for example
+`/dev/cu.usbmodem1101` or `/dev/ttyUSB0`. To try the emulator without
+hardware, create a virtual port pair:
+
+```sh
+socat -d -d pty,raw,echo=0 pty,raw,echo=0
+```
+
+Connect the emulator to one of the printed paths and your application to the other.
 
 ## Repository Structure
 
@@ -127,78 +168,54 @@ cmake --build build
 ELM327-Emulator/
 ├── qml/                                # Qt Quick user interface
 │   ├── Main.qml                        # Main window and page navigation
-│   │
-│   ├── components/                     # Reusable interface components
-│   │   ├── ConnectionPanel.qml         # Connection controls
-│   │   ├── LogsPanel.qml               # RX/TX traffic viewer
-│   │   ├── ParameterCard.qml           # Editable vehicle parameter card
-│   │   ├── SidebarButton.qml           # Sidebar navigation button
-│   │   ├── SparklineGraph.qml          # Parameter history graph
-│   │   └── ToastNotification.qml       # Success and error notifications
-│   │
-│   ├── pages/                          # Application pages
+│   ├── components/                     # Reusable controls (panels, sliders, gauges, logs…)
+│   ├── pages/
 │   │   ├── OverviewPage.qml            # Status and primary vehicle data
-│   │   ├── ConnectionPage.qml          # Serial connection configuration
-│   │   ├── CardsPage.qml               # All simulated vehicle parameters
+│   │   ├── ConnectionPage.qml          # Serial, Wi-Fi (TCP) and BLE connection
+│   │   ├── CardsPage.qml               # Simulated vehicle parameters
+│   │   ├── VehiclePage.qml             # Vehicle profile: load, modules, PID values
+│   │   ├── DtcPage.qml                 # Stored / pending codes and vehicle protocol
+│   │   ├── SimulationPage.qml          # Fault simulation
+│   │   ├── AtPage.qml                  # AT command reference
 │   │   ├── LogsPage.qml                # Full RX/TX log view
 │   │   ├── DelayPage.qml               # Response delay and jitter controls
-│   │   ├── DtcPage.qml                 # Stored codes and vehicle protocol
-│   │   └── SettingsPage.qml            # Reserved for application settings
-│   │
+│   │   └── SettingsPage.qml            # Theme, language, startup, reset
 │   └── assets/                         # Fonts and icons
-│       ├── fonts/                      # Inter
-│       └── icons/                      # SVG icons used by Icon.qml
 │
 ├── src/
-│   ├── core/                           # ELM327 emulator core
-│   │   ├── ElmCore.cpp                 # Request processing coordinator
-│   │   ├── ElmCore.h
-│   │   ├── EcuModel.cpp                # ECU data exposed to QML
-│   │   ├── EcuModel.h
-│   │   ├── ConnectionManager.cpp       # Connection lifecycle management
-│   │   ├── ConnectionManager.h
-│   │   ├── LogManager.cpp              # RX/TX logging and export
-│   │   ├── LogManager.h
-│   │   ├── DelayManager.cpp            # Response delay and jitter settings
-│   │   ├── DelayManager.h
-│   │   │
-│   │   ├── commands/                   # ELM327 and OBD2 command handlers
-│   │   │   ├── AtCommandHandler.cpp
-│   │   │   ├── AtCommandHandler.h
-│   │   │   ├── ObdCommandHandler.cpp
-│   │   │   └── ObdCommandHandler.h
-│   │   │
-│   │   ├── pipeline/                   # Request processing pipeline
-│   │   │   ├── Preprocessor.cpp
-│   │   │   ├── Preprocessor.h
-│   │   │   ├── Router.cpp
-│   │   │   ├── Router.h
-│   │   │   ├── Formatter.cpp
-│   │   │   └── Formatter.h
-│   │   │
-│   │   ├── state/                      # ECU and ELM327 session state
-│   │   │   ├── EcuState.h
-│   │   │   └── ElmConfig.h
-│   │   │
-│   │   └── interfaces/
-│   │       └── ITransport.h            # Transport abstraction
-│   │
-│   └── io/
-│       ├── SerialTransport.cpp          # Serial-port transport
-│       └── SerialTransport.h
+│   ├── core/
+│   │   ├── ElmCore.*                   # Request processing coordinator
+│   │   ├── EcuModel.*                  # ECU data and profiles exposed to QML
+│   │   ├── ConnectionManager.*         # Connection lifecycle management
+│   │   ├── LogManager.*                # RX/TX logging and export
+│   │   ├── DelayManager.*              # Response delay and jitter settings
+│   │   ├── AppSettings.*               # Settings saved between launches
+│   │   ├── sim/                        # FaultSimulator, ValueSimulator
+│   │   ├── commands/                   # AT and OBD2 command handlers
+│   │   ├── pipeline/                   # Preprocessor, Router, Formatter
+│   │   ├── obd/PidTable.*              # Mode 01 PIDs: formulas, ranges, lengths
+│   │   ├── state/                      # ECU state, ELM327 settings, stored codes,
+│   │   │                               #   vehicle profile loader
+│   │   └── interfaces/ITransport.h     # Transport abstraction
+│   ├── io/                             # Serial, TCP and BLE transports
+│   └── app/SelfTest.*                  # --self-test: the whole app, checked end to end
+├── i18n/                               # Translations (Russian)
+├── cmake/Info.plist.in                 # macOS bundle info (Bluetooth usage text)
 │
-├── main.cpp                             # Application entry point
-├── CMakeLists.txt                       # Build and QML module configuration
-├── readme.md                            # Project documentation
-├── LICENSE                              # MIT license
-└── .gitignore
+├── docs/                               # User, connection, simulation, protocol, dev guides
+├── profiles/                           # Vehicle profiles and the guide to recording one
+├── tools/log2profile.py                # Terminal log -> vehicle profile
+├── tests/                              # Core unit tests (Qt Test) and script tests
+├── main.cpp                            # Application entry point
+├── CMakeLists.txt                      # App, elmcore library and tests
+└── LICENSE                             # MIT license
 ```
 
 ## How It Works?
 
 The emulator receives **ELM327 / OBD2** commands through a transport interface and returns simulated responses.
 
-The current implementation uses serial communication, while the architecture allows additional transports such as TCP/Wi-Fi to be added later.
+Serial ports, a TCP server (Wi-Fi) and Bluetooth LE all plug into the same core.
 
 Basic flow:
 
@@ -223,7 +240,67 @@ Simulated OBD2 Response
 
 ATRV    # Battery voltage
 ATZ     # Reset the ELM327 session
+0902    # VIN
+03      # Stored trouble codes
+07      # Pending trouble codes
+04      # Clear trouble codes
 ```
+
+The full list, with replies and error messages, is in
+[docs/protocol.md](docs/protocol.md).
+## Vehicle Profiles
+
+A JSON profile makes the emulator answer like a specific car: protocol,
+control modules, supported PIDs, VIN, fault codes and start values. Load one
+on the **Vehicle** page; the last loaded profile is restored on the next start.
+
+To make a profile of your own car:
+
+1. Connect a real ELM327 adapter to a serial terminal and run the command
+   list from [profiles/README.md](profiles/README.md) (Step 3) with the
+   ignition on. Save the terminal output to a file.
+2. Turn the log into a profile:
+
+   ```sh
+   python3 tools/log2profile.py car-log.txt -o profiles/my-car.json --name "My car"
+   ```
+
+   Add `--hide-vin` to replace your VIN with a sample one before sharing the profile.
+3. Load `profiles/my-car.json` on the **Vehicle** page.
+
+The format, the bundled examples and the step-by-step guide are in
+[profiles/README.md](profiles/README.md).
+
+## Translations
+
+Strings are in `i18n/elm327-emulator_ru.ts`. After changing UI text:
+
+```sh
+cmake --build build --target update_translations
+```
+
+then translate the new entries (Qt Linguist or any editor) and rebuild.
+
+## Tests
+
+```bash
+cmake --build build && ctest --test-dir build --output-on-failure
+```
+
+- `elmcore` — the emulator core (Qt Test): AT commands, Mode 01/03/04/07/09,
+  headers, multi-frame replies, protocols and every bundled profile.
+- `transport` — the emulator over a real TCP socket: client handling,
+  faults, delays and connection drops.
+- `settings` — saving and restoring settings.
+- `selftest`, `selftest-ru` — the whole app without a window (about 130
+  checks): every page, Wi-Fi with a real client, serial over a pseudo
+  terminal, every fault, bad input, shutdown. Any QML warning fails it.
+  See [docs/development.md](docs/development.md#self-test-of-the-whole-app).
+- `log2profile` — the profile script against logs in several formats;
+  runs when Python 3 is found.
+
+Turn the tests off with `-DELM_BUILD_TESTS=OFF`.
+
 ## Roadmap
 
 The full project roadmap is available in [ROADMAP.md](ROADMAP.md).

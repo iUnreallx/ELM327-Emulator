@@ -14,6 +14,7 @@ struct ElmConfig {
     /// Настройка протоколов и шины
     int currentProtocol = 0;       // AT SP x (0 - автопоиск; выбор протокола)
     bool headersEnabled = false;   // AT Hx / AT Hx (Показывать ли адреса блоков.) / В будущем поддержка мульти эбу
+    bool protocolDetected = false; // при автопоиске первый OBD-запрос печатает "SEARCHING..."
 
     /// физические показатели
     double voltage = 13.7;  // AT RV

@@ -1,4 +1,5 @@
 import QtQuick
+import QtCore
 import "components"
 
 /// Общее состояние UI: параметры подключения, uptime, счётчики, модель логов,
@@ -11,18 +12,49 @@ Item {
     readonly property bool connected: connManager.isConnected
     readonly property bool connecting: connManager.connecting
 
-    /// 0 = Wi-Fi, 1 = Bluetooth, 2 = USB (как ждёт ConnectionManager::toggleConnection)
+    /// 0 = Wi-Fi, 1 = Bluetooth (последовательный порт), 2 = USB, 3 = Bluetooth LE
+    /// (как ждёт ConnectionManager::toggleConnection)
     property int connMode: 1
-    property string ip: "192.168.0.10"
+    property string ip: "0.0.0.0"
     property string port: "35000"
     property string com: ""
     property var ports: []
+
+    // подключение между запусками
+    Settings {
+        id: connPrefs
+        category: "connection-ui"
+        property alias connMode: root.connMode
+        property alias ip: root.ip
+        property alias port: root.port
+        property alias com: root.com
+    }
+
+    /// Сбросить то, что хранит QML (C++ сбрасывает appSettings.resetAll()).
+    function resetDefaults() {
+        connMode = 1
+        ip = "0.0.0.0"
+        port = "35000"
+        com = ""
+        scenario = "Idle"
+    }
 
     property int uptime: 0
     property int txCount: 0
     property int rxCount: 0
 
-    property bool simulate: false
+    // Режим значений (ValueSimulator): 0 вручную, 1 случайно, 2 поездка.
+    // «Simulate drive» в шапке — это режим 2.
+    readonly property bool simulate: valueSim.mode === 2
+    readonly property var valueModes: [qsTr("Manual"), qsTr("Random"), qsTr("Drive")]
+    function setValueMode(m) {
+        valueSim.mode = m
+        island(valueModes[m],
+               m === 0 ? qsTr("Values hold still") :
+               m === 1 ? qsTr("Every value wanders inside its range") :
+                         qsTr("Speed drives RPM, load, throttle, MAF and fuel"),
+               m === 0 ? "gray" : "green", "car")
+    }
 
     // страница Logs открыта — непрочитанные не копим
     property bool logsVisible: false
@@ -69,9 +101,13 @@ Item {
     readonly property alias logModel: logModel
     readonly property int maxLogLines: 1000
 
-    readonly property var modeNames: ["Wi-Fi", "Bluetooth", "USB"]
-    readonly property var modeIcons: ["wifi", "bt", "usb"]
-    readonly property string endpoint: connMode === 0 ? ip + ":" + port : (com !== "" ? com : "no port")
+    readonly property var modeNames: ["Wi-Fi", "Bluetooth", "USB", "BLE"]
+    readonly property var modeIcons: ["wifi", "bt", "usb", "bt"]
+    /// режимы с последовательным портом (нужен COM / /dev/cu.*)
+    readonly property bool serialMode: connMode === 1 || connMode === 2
+    readonly property string endpoint: connMode === 0 ? ip + ":" + port
+                                     : connMode === 3 ? connManager.bleName + " · " + (connManager.bleLayout === 0 ? "FFF0" : "FFE0")
+                                     : (com !== "" ? com : "no port")
 
     // ── сигналы для оверлеев Main.qml ──
     signal notify(string title, string desc, string kind, string iconName)          // Dynamic Island
@@ -104,7 +140,7 @@ Item {
 
     function toggleConnection() {
         if (connecting) return
-        if (!connected && connMode !== 0)
+        if (!connected && serialMode)
             island(qsTr("Connecting…"), qsTr("Opening %1").arg(com), "blue", "plug")
         connManager.toggleConnection(connMode, ip, port, com)
     }
@@ -131,8 +167,12 @@ Item {
         v = Math.max(d.from, Math.min(d.to, Number(v)))
         v = d.dec > 0 ? Math.round(v * 10) / 10 : Math.round(v / d.step) * d.step
         v = Math.max(d.from, Math.min(d.to, v))
-        if (d.target === "delay") delayManager[d.prop] = v
-        else ecuModel[d.prop] = v
+        if (d.target === "delay") {
+            delayManager[d.prop] = v
+        } else {
+            valueSim.cancelGlide(parseInt(d.pid.substr(2), 16))
+            ecuModel[d.prop] = v
+        }
     }
 
     function format(key) {
@@ -150,7 +190,10 @@ Item {
     function applyScenario(name) {
         var sc = ParamDefs.scenarios[name]
         scenario = name
-        applyPreset(sc)
+        // сценарий — это остановка на месте: поездку и случайный режим выключаем,
+        // значения плавно переходят к сценарию
+        valueSim.mode = 0
+        valueSim.glideTo(sc)
         toast(qsTr("%1 scenario").arg(name),
               sc.speed + " km/h · " + sc.rpm + " rpm · " + sc.coolantTemp + " °C", "acc", ParamDefs.scenarioIcons[name])
         if (sc.coolantTemp >= ParamDefs.defs.temp.warn)
@@ -223,25 +266,6 @@ Item {
         repeat: true
         running: root.connected
         onTriggered: root.uptime++
-    }
-
-    // «Simulate drive»: скорость, обороты и температура двигаются сами
-    property real simT: 0
-    Timer {
-        interval: 120
-        repeat: true
-        running: root.simulate
-        onTriggered: {
-            root.simT += 0.06
-            var t = root.simT
-            var sp = Math.max(0, Math.min(230, 70 + 60 * Math.sin(t * 0.55) + 18 * Math.sin(t * 1.7)))
-            ecuModel.speed = Math.round(sp)
-            ecuModel.rpm = Math.round(Math.max(0, Math.min(8000, (800 + sp * 28 + Math.sin(t * 4) * 120) / 50))) * 50
-            ecuModel.coolantTemp = Math.round(ecuModel.coolantTemp + (92 + 6 * Math.sin(t * 0.2) - ecuModel.coolantTemp) * 0.05)
-            ecuModel.voltage = Math.round((13.8 + 0.25 * Math.sin(t * 0.9)) * 10) / 10
-            ecuModel.engineLoad = Math.round(Math.max(0, Math.min(100, 15 + sp * 0.3 + Math.sin(t * 2) * 6)))
-            ecuModel.throttlePosition = Math.round(Math.max(0, Math.min(100, sp * 0.28 + Math.sin(t * 3) * 5)))
-        }
     }
 
     Connections {
